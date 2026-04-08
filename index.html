@@ -197,6 +197,25 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--tx);}
 .attach-btn{background:none;border:none;color:var(--tx3);cursor:pointer;font-size:16px;padding:0 2px;transition:color .15s;flex-shrink:0;}
 .attach-btn:hover{color:var(--ac2);}
 .ih{font-size:10px;color:var(--tx3);margin-top:3px;padding:0 2px;}
+/* TYPING INDICATOR */
+.typing-bar{font-size:11px;color:var(--tx3);padding:2px 8px;min-height:18px;display:flex;align-items:center;gap:5px;}
+.typing-dots span{display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--tx3);margin:0 1px;animation:typing .9s infinite;}
+.typing-dots span:nth-child(2){animation-delay:.2s;}
+.typing-dots span:nth-child(3){animation-delay:.4s;}
+/* MESSAGE EDIT */
+.medit{display:none;position:absolute;right:36px;top:4px;background:var(--s2);border:1px solid var(--br2);border-radius:6px;padding:2px 6px;font-size:11px;cursor:pointer;color:var(--ac2);}
+.mw:hover .medit{display:flex;}
+.medit:hover{background:var(--s3);}
+.msg-edited{font-size:9px;color:var(--tx3);margin-left:4px;vertical-align:middle;}
+/* READ RECEIPTS */
+.dm-read{font-size:9px;color:var(--ac2);text-align:right;padding:0 2px 2px;margin-top:-4px;}
+/* STATUS BADGE */
+.status-badge{display:inline-block;font-size:11px;color:var(--tx3);margin-top:2px;}
+/* DARK/LIGHT TOGGLE */
+body.light{--bg:#f0f0f5;--s1:#fff;--s2:#f5f5fa;--s3:#eaeaf0;--s4:#dddde8;--tx:#1a1a2e;--tx2:#44445a;--tx3:#888;--br:rgba(0,0,0,.1);--br2:rgba(0,0,0,.07);}
+body.light .topnav,body.light .sb,body.light .dmp,body.light .mbd,body.light .adminpanel{filter:none;}
+/* URL AVATAR */
+.av-url-preview{width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid var(--br2);margin-top:4px;}
 .pdrop{position:absolute;bottom:100%;left:0;right:0;margin-bottom:4px;background:var(--s1);border:1px solid var(--br);border-radius:8px;overflow:hidden;display:none;box-shadow:0 -10px 30px rgba(0,0,0,.5);z-index:20;}
 .pdrop.on{display:block;}
 .pi{padding:7px 10px;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--tx2);transition:background .1s;}
@@ -843,6 +862,13 @@ canvas#gc{border-radius:10px;box-shadow:0 0 40px rgba(108,92,231,.3);display:blo
         </div>
         <div class="msgs" id="msgs"></div>
         <div class="ia">
+          <div class="typing-bar" id="typingBar"></div>
+          <div style="display:flex;align-items:center;gap:6px;padding:4px 8px 0;">
+            <button id="msgSearchBtn" onclick="toggleMsgSearch()" title="Search messages" style="background:none;border:none;color:var(--tx3);cursor:pointer;font-size:15px;padding:2px 4px;border-radius:6px;transition:color .15s;">🔍</button>
+            <div id="msgSearchBar" style="display:none;flex:1;">
+              <input id="msgSearchInput" placeholder="Search this channel..." style="width:100%;background:var(--bg);border:1px solid var(--br2);border-radius:7px;padding:5px 10px;color:var(--tx);font-size:12px;outline:none;" oninput="searchChannelMsgs(this.value)">
+            </div>
+          </div>
           <div class="ib2">
             <div class="pdrop" id="pingDrop"></div>
             <button class="attach-btn" id="attachBtn" onclick="trigAttach()" title="Attach image/video" style="display:none">📎</button>
@@ -1815,6 +1841,7 @@ canvas#gc{border-radius:10px;box-shadow:0 0 40px rgba(108,92,231,.3);display:blo
       <div class="pmname" id="profName"></div>
       <div class="pmhdl" id="profHandle"></div>
       <div class="pmbio" id="profBio"></div>
+      <div class="status-badge" id="profStatus" style="display:none;"></div>
       <div class="pmmeta" id="profMeta"></div>
       <div class="pmacts" id="profActs"></div>
       <!-- Nickname & note section — only shows for other users -->
@@ -1850,6 +1877,17 @@ canvas#gc{border-radius:10px;box-shadow:0 0 40px rgba(108,92,231,.3);display:blo
     <div class="fg"><label>Bio</label><textarea id="sBio" style="min-height:60px;"></textarea></div>
     <div class="fg"><label>Birthday</label><input type="date" id="sBday"></div>
     <div class="fg"><label>New Password (blank = keep)</label><input type="password" id="sPass" placeholder="New password..."></div>
+    <div class="fg"><label>Activity Status</label>
+      <input type="text" id="sStatus" maxlength="48" placeholder="e.g. 🎮 Playing Geometry Dash">
+    </div>
+    <div class="fg"><label>Avatar from URL <span style="font-size:10px;color:var(--tx3);">(paste an image link)</span></label>
+      <input type="text" id="sAvatarUrl" placeholder="https://..." oninput="previewAvatarUrl(this.value)">
+      <img id="sAvatarUrlPreview" class="av-url-preview" style="display:none;">
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+      <span style="font-size:13px;color:var(--tx2);">Light mode</span>
+      <button id="lightModeBtn" onclick="toggleLightMode()" style="background:var(--s2);border:1px solid var(--br2);border-radius:20px;padding:4px 14px;font-size:12px;cursor:pointer;color:var(--tx2);">Toggle ☀️</button>
+    </div>
     <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--br);">
       <div style="font-size:10px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--tx3);margin-bottom:10px;">🎙 Voice & Audio Devices</div>
       <div class="fg" style="margin-bottom:8px;">
@@ -2372,6 +2410,24 @@ function setLogoFavicon(){
 // ── Changelog / Update Log ──
 const CHANGELOG = [
   {
+    version: 'v2.8.0',
+    date: 'April 8, 2026',
+    type: 'major',
+    title: 'The Quality of Life Update',
+    subtitle: 'Typing indicators, message editing, read receipts, light mode and more.',
+    items: [
+      { icon: '💬', text: '<strong>Typing Indicator</strong> — See when someone is typing in a channel in real time, just like Discord.' },
+      { icon: '✏️', text: '<strong>Message Editing</strong> — Edit your own messages after sending. Edited messages show a small (edited) tag.' },
+      { icon: '🔍', text: '<strong>Message Search</strong> — Click the search icon next to the message box to search any channel.' },
+      { icon: '✓', text: '<strong>DM Read Receipts</strong> — A small Seen indicator appears under your last DM once the other person opens it.' },
+      { icon: '💛', text: '<strong>Activity Status</strong> — Set a custom status like "🎮 Playing Geometry Dash" that shows on your profile.' },
+      { icon: '🖼️', text: '<strong>Avatar from URL</strong> — Paste any image link in Settings to use it as your profile picture.' },
+      { icon: '☀️', text: '<strong>Light Mode</strong> — Toggle between dark and light theme in Settings. Your preference is saved.' },
+      { icon: '🟨', text: '<strong>Geometry Dash</strong> — New built-in game with cube, ship and wave modes plus infinite procedural levels.' },
+    ],
+    footer: 'Thanks for using Chat Universe! 🚀',
+  },
+  {
     version: 'v2.7.0',
     date: 'April 6, 2026',
     type: 'major',
@@ -2821,6 +2877,7 @@ const BUILTIN_GAMES=[
   {name:'Space Shooter',desc:'Shoot alien waves',icon:'🚀',fn:'spaceshooter'},
   {name:'Maze',desc:'Escape the endless maze',icon:'🌀',fn:'maze'},
   {name:'Car Dodge',desc:'Dodge traffic, go fast',icon:'🚗',fn:'cardodge'},
+  {name:'Geometry Dash',desc:'Jump, fly and flip through obstacles. Cube, ship and wave modes!',icon:'🟨',fn:'geodash'},
 ];
 
 // Classroom-6x games — all embeddable HTML5 games
@@ -3043,6 +3100,7 @@ window.launchBuiltinGame=function(fn,name){
   else if(fn==='spaceshooter')startSpaceShooter(canvas);
   else if(fn==='maze')startMaze(canvas);
   else if(fn==='cardodge')startCarDodge(canvas);
+  else if(fn==='geodash')startGeoDash(canvas);
   // Show leaderboard
   renderLeaderboard(fn);
 };
@@ -3466,6 +3524,435 @@ function startCarDodge(canvas){
   gameLoop=requestAnimationFrame(loop);
 }
 
+
+// ── GEOMETRY DASH ──
+function startGeoDash(canvas){
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width,H=canvas.height;
+  const GND=H-60;
+
+  // Use a private loop ID so global gameLoop cancels work correctly
+  let myLoopId=null;
+  let score=0,dead=false,started=false,frame=0,speed=5;
+  let _geodead=false;
+
+  const CUBE=0,SHIP=1,WAVE=2;
+  let mode=CUBE;
+  let px=80,py=GND,pvy=0,onGround=false,angle=0;
+  let holding=false,shipFlip=1;
+
+  let segIndex=0;
+  let obstacles=[],portals=[],orbs=[],trail=[];
+  let bgColor=0,nextObjX=W+100;
+
+  const COLORS={
+    [CUBE]:{player:'#ffd700',trail:'rgba(255,215,0,0.3)'},
+    [SHIP]:{player:'#a29bfe',trail:'rgba(162,155,254,0.3)'},
+    [WAVE]:{player:'#55efc4',trail:'rgba(85,239,196,0.3)'},
+  };
+
+  function resetGame(){
+    score=0;dead=false;started=false;frame=0;speed=5;mode=CUBE;
+    px=80;py=GND;pvy=0;onGround=false;angle=0;holding=false;shipFlip=1;
+    segIndex=0;obstacles=[];portals=[];orbs=[];trail=[];nextObjX=W+100;
+    _geodead=false;
+    // Pre-generate a screenful of obstacles
+    for(let i=0;i<20;i++)spawnNext();
+  }
+
+  let _shipLeft=0,_waveLeft=0;
+  function spawnNext(){
+    if(nextObjX>=px+W*2.5)return;
+    segIndex++;
+    if(_shipLeft>0){
+      _shipLeft--;
+      const gap=H*0.3+Math.random()*H*0.08;
+      const top=22+Math.random()*(GND-gap-30);
+      obstacles.push({x:nextObjX,y:top,w:24,h:GND-top-gap,type:'ceiling'});
+      nextObjX+=120+Math.random()*50;
+      if(_shipLeft===0){portals.push({x:nextObjX,mode:CUBE});nextObjX+=90;}
+      return;
+    }
+    if(_waveLeft>0){
+      _waveLeft--;
+      const gap=H*0.24;
+      const top=22+Math.random()*(GND-gap-38);
+      obstacles.push({x:nextObjX,y:top,w:28,h:GND-top-gap,type:'ceiling'});
+      nextObjX+=75+Math.random()*35;
+      if(_waveLeft===0){portals.push({x:nextObjX,mode:CUBE});nextObjX+=90;}
+      return;
+    }
+    if(segIndex%10===0){
+      const newMode=segIndex%20===0?WAVE:SHIP;
+      portals.push({x:nextObjX,mode:newMode});
+      nextObjX+=70;
+      if(newMode===SHIP)_shipLeft=5;
+      else _waveLeft=7;
+      return;
+    }
+    const r=Math.random();
+    if(r<0.28){
+      obstacles.push({x:nextObjX,y:GND,w:22,h:26,type:'spike'});
+      nextObjX+=100+Math.random()*80;
+    } else if(r<0.5){
+      obstacles.push({x:nextObjX,y:GND,w:22,h:26,type:'spike'});
+      obstacles.push({x:nextObjX+34,y:GND,w:22,h:26,type:'spike'});
+      nextObjX+=170+Math.random()*70;
+    } else if(r<0.65){
+      const bh=28+Math.floor(Math.random()*2)*28;
+      obstacles.push({x:nextObjX,y:GND-bh+4,w:28,h:bh,type:'block'});
+      if(Math.random()<0.5)obstacles.push({x:nextObjX+32,y:GND,w:22,h:26,type:'spike'});
+      nextObjX+=150+Math.random()*60;
+    } else if(r<0.78){
+      orbs.push({x:nextObjX+14,y:GND-90-Math.random()*40,used:false});
+      nextObjX+=110+Math.random()*60;
+    } else if(r<0.9){
+      const bh=28;
+      obstacles.push({x:nextObjX,y:GND-bh+4,w:56,h:bh,type:'block'});
+      obstacles.push({x:nextObjX+18,y:GND-bh-22,w:22,h:26,type:'spike'});
+      nextObjX+=170+Math.random()*70;
+    } else {
+      nextObjX+=80+Math.random()*40;
+    }
+  }
+
+    function jump(){
+    if(mode===CUBE){
+      if(onGround){pvy=-13;onGround=false;}
+    } else if(mode===SHIP){
+      holding=true;
+    } else if(mode===WAVE){
+      holding=true;
+    }
+    // Check orb
+    orbs.forEach(o=>{
+      if(!o.used&&Math.abs(px-o.x)<28&&Math.abs(py-o.y)<28){
+        pvy=-14;o.used=true;
+      }
+    });
+  }
+
+  function release(){holding=false;}
+
+  // Input
+  const _geoDown=e=>{if(e.code==='Space'||e.code==='ArrowUp'||e.type==='mousedown'||e.type==='touchstart'){
+    e.preventDefault();
+    if(dead){resetGame();return;}
+    if(!started)started=true;
+    jump();
+  }};
+  const _geoUp=e=>{release();};
+  document.addEventListener('keydown',_geoDown);
+  document.addEventListener('keyup',_geoUp);
+  canvas.addEventListener('mousedown',_geoDown);
+  canvas.addEventListener('mouseup',_geoUp);
+  canvas.addEventListener('touchstart',_geoDown,{passive:false});
+  canvas.addEventListener('touchend',_geoUp);
+
+  // Cleanup on close
+  canvas._geoCleanup=()=>{
+    document.removeEventListener('keydown',_geoDown);
+    document.removeEventListener('keyup',_geoUp);
+    canvas.removeEventListener('mousedown',_geoDown);
+    canvas.removeEventListener('mouseup',_geoUp);
+    canvas.removeEventListener('touchstart',_geoDown);
+    canvas.removeEventListener('touchend',_geoUp);
+  };
+
+  resetGame();
+
+  function drawSpike(x,y,w,h){
+    ctx.fillStyle='#ff6b6b';
+    ctx.beginPath();
+    ctx.moveTo(x,y);
+    ctx.lineTo(x+w/2,y-h);
+    ctx.lineTo(x+w,y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle='rgba(255,107,107,0.4)';ctx.lineWidth=1;ctx.stroke();
+  }
+
+  function drawBlock(x,y,w,h){
+    // Glow
+    ctx.shadowColor='rgba(108,92,231,0.4)';ctx.shadowBlur=8;
+    ctx.fillStyle='#6c5ce7';
+    ctx.fillRect(x,y,w,h);
+    ctx.shadowBlur=0;
+    // Grid lines
+    ctx.strokeStyle='rgba(255,255,255,0.15)';ctx.lineWidth=1;
+    ctx.strokeRect(x,y,w,h);
+    // Inner highlight
+    ctx.fillStyle='rgba(255,255,255,0.08)';
+    ctx.fillRect(x+2,y+2,w-4,6);
+  }
+
+  function drawCeiling(x,y,w,h){
+    // Ceiling/floor obstacles for ship/wave
+    ctx.fillStyle='#2d3436';
+    ctx.fillRect(x,y,w,h);
+    ctx.strokeStyle='#636e72';ctx.lineWidth=1;ctx.strokeRect(x,y,w,h);
+  }
+
+  function drawOrb(x,y){
+    const pulse=Math.sin(frame*0.1)*3;
+    ctx.shadowColor='#ffeaa7';ctx.shadowBlur=12+pulse;
+    ctx.fillStyle='#ffeaa7';
+    ctx.beginPath();ctx.arc(x,y,8+pulse*0.3,0,Math.PI*2);ctx.fill();
+    ctx.shadowBlur=0;
+    ctx.strokeStyle='#fdcb6e';ctx.lineWidth=2;ctx.stroke();
+  }
+
+  function drawPortal(x,m){
+    const col=m===SHIP?'#a29bfe':m===WAVE?'#55efc4':'#ffd700';
+    const lbl=m===SHIP?'SHIP':m===WAVE?'WAVE':'CUBE';
+    ctx.strokeStyle=col;ctx.lineWidth=3;
+    ctx.shadowColor=col;ctx.shadowBlur=12;
+    ctx.strokeRect(x,20,32,GND-20);
+    ctx.shadowBlur=0;
+    ctx.fillStyle=col;ctx.font='bold 9px DM Sans';ctx.textAlign='center';
+    ctx.fillText(lbl,x+16,H/2);
+  }
+
+  function drawPlayer(){
+    const col=COLORS[mode];
+    ctx.save();
+    if(mode===CUBE){
+      ctx.translate(px,py-14);
+      ctx.rotate(angle);
+      ctx.shadowColor=col.player;ctx.shadowBlur=10;
+      ctx.fillStyle=col.player;
+      ctx.fillRect(-14,-14,28,28);
+      ctx.strokeStyle='rgba(255,255,255,0.4)';ctx.lineWidth=1.5;ctx.strokeRect(-14,-14,28,28);
+      // inner square detail
+      ctx.fillStyle='rgba(255,255,255,0.2)';ctx.fillRect(-8,-8,16,16);
+    } else if(mode===SHIP){
+      ctx.translate(px,py);
+      ctx.shadowColor=col.player;ctx.shadowBlur=12;
+      ctx.fillStyle=col.player;
+      // Ship shape
+      ctx.beginPath();
+      ctx.moveTo(20,0);ctx.lineTo(-16,-10);ctx.lineTo(-20,0);ctx.lineTo(-16,10);ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle='rgba(255,255,255,0.3)';ctx.lineWidth=1;ctx.stroke();
+      // Engine glow
+      ctx.fillStyle='#ff9f43';
+      ctx.beginPath();ctx.arc(-18,0,5+Math.random()*2,0,Math.PI*2);ctx.fill();
+    } else {
+      // Wave — diamond shape
+      ctx.translate(px,py);
+      ctx.rotate(shipFlip>0?Math.PI/4:-Math.PI/4);
+      ctx.shadowColor=col.player;ctx.shadowBlur=10;
+      ctx.fillStyle=col.player;
+      ctx.fillRect(-10,-10,20,20);
+      ctx.strokeStyle='rgba(255,255,255,0.4)';ctx.lineWidth=1;ctx.stroke();
+    }
+    ctx.restore();
+    ctx.shadowBlur=0;
+  }
+
+  function loop(){
+    // Use local ID as the running guard — immune to global gameLoop being reset
+    if(gameLoop!==myLoopId&&myLoopId!==null)return;
+    frame++;
+
+    // Update
+    if(started&&!dead){
+      // Move world
+      const worldDx=speed;
+      obstacles.forEach(o=>o.x-=worldDx);
+      portals.forEach(p=>p.x-=worldDx);
+      orbs.forEach(o=>o.x-=worldDx);
+      score+=Math.floor(speed);
+      speed=5+score/8000;
+
+      // Check portals
+      portals.forEach(p=>{
+        if(p.x<px+16&&p.x>px-16&&!p.passed){
+          p.passed=true;
+          mode=p.mode;
+          if(mode===CUBE){py=GND;pvy=0;onGround=true;}
+          if(mode===SHIP){py=H/2;}
+          if(mode===WAVE){py=H/2;}
+        }
+      });
+
+      // Physics per mode
+      if(mode===CUBE){
+        // Gravity
+        pvy+=0.7;
+        py+=pvy;
+        angle+=0.1;
+        onGround=false;
+
+        // Land on ground
+        if(py>=GND){
+          py=GND;pvy=0;onGround=true;
+          angle=Math.round(angle/(Math.PI/2))*(Math.PI/2);
+        }
+
+        // Block collision — land on top only, die from side/below
+        obstacles.forEach(o=>{
+          if(o.type!=='block')return;
+          const pl=px-13,pr=px+13,pt=py-26,pb=py; // player box (bottom = py)
+          const ol=o.x,or2=o.x+o.w,ot=o.y,ob=o.y+o.h;
+          if(pr<=ol||pl>=or2||pb<=ot||pt>=ob)return; // no overlap
+          // How much overlap on each side
+          const fromLeft=pr-ol;
+          const fromTop=pb-ot;   // player bottom into block top
+          const fromBottom=ob-pt;
+          const fromRight=or2-pl;
+          const minH=Math.min(fromLeft,fromRight);
+          const minV=Math.min(fromTop,fromBottom);
+          if(minV<=minH){
+            // Vertical collision — land on top or hit underside
+            if(fromTop<fromBottom){
+              // Landing on top
+              py=ot;pvy=0;onGround=true;
+              angle=Math.round(angle/(Math.PI/2))*(Math.PI/2);
+            } else {
+              // Hit from below — die
+              dead=true;
+            }
+          } else {
+            // Side collision — die
+            dead=true;
+          }
+        });
+
+        // Spike death — tight hitbox
+        obstacles.forEach(o=>{
+          if(o.type!=='spike')return;
+          if(px+8>o.x+3&&px-8<o.x+o.w-3&&py-2>o.y-o.h+4&&py<=o.y+2)dead=true;
+        });
+
+        if(py>H+50)dead=true;
+      } else if(mode===SHIP){
+        const targetVy=holding?-4:3;
+        pvy+=(targetVy-pvy)*0.18;
+        py+=pvy;
+        if(py<20){py=20;pvy=0;}
+        if(py>GND){py=GND;dead=true;}
+        // Ceiling collision
+        obstacles.forEach(o=>{
+          if(o.type==='ceiling'){
+            if(px+16>o.x&&px-16<o.x+o.w&&py-10<o.y+o.h&&py+10>o.y)dead=true;
+          }
+        });
+      } else {
+        // Wave
+        const wvy=holding?-5.5:5.5;
+        py+=wvy;
+        shipFlip=holding?-1:1;
+        if(py<20||py>GND)dead=true;
+        obstacles.forEach(o=>{
+          if(o.type==='ceiling'){
+            if(px+12>o.x&&px-12<o.x+o.w&&py-12<o.y+o.h&&py+12>o.y)dead=true;
+          }
+        });
+      }
+
+      // Remove off-screen
+      obstacles=obstacles.filter(o=>o.x>-100);
+      portals=portals.filter(p=>p.x>-60);
+      orbs=orbs.filter(o=>o.x>-40);
+      spawnNext();
+
+      // Trail
+      trail.push({x:px,y:py,mode});
+      if(trail.length>20)trail.shift();
+    }
+
+    // Draw background
+    bgColor=(bgColor+0.2)%360;
+    const bg1=`hsl(${bgColor},30%,6%)`;
+    const bg2=`hsl(${(bgColor+30)%360},25%,10%)`;
+    const gr=ctx.createLinearGradient(0,0,0,H);
+    gr.addColorStop(0,bg1);gr.addColorStop(1,bg2);
+    ctx.fillStyle=gr;ctx.fillRect(0,0,W,H);
+
+    // Grid lines in background
+    ctx.strokeStyle='rgba(255,255,255,0.04)';ctx.lineWidth=1;
+    for(let gx=((frame*speed)%80);gx<W;gx+=80){
+      ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,H);ctx.stroke();
+    }
+    for(let gy=0;gy<H;gy+=60){
+      ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(W,gy);ctx.stroke();
+    }
+
+    // Ground
+    ctx.fillStyle='#2d3436';ctx.fillRect(0,GND+4,W,H-GND);
+    ctx.fillStyle='#636e72';ctx.fillRect(0,GND+2,W,4);
+    // Ground shimmer
+    ctx.strokeStyle='rgba(108,92,231,0.3)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(0,GND+2);ctx.lineTo(W,GND+2);ctx.stroke();
+
+    // Ceiling line
+    ctx.fillStyle='#2d3436';ctx.fillRect(0,0,W,18);
+    ctx.strokeStyle='rgba(108,92,231,0.2)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(0,18);ctx.lineTo(W,18);ctx.stroke();
+
+    // Trail
+    trail.forEach((t,i)=>{
+      const col=COLORS[t.mode];
+      ctx.fillStyle=col.trail.replace('0.3',((i/trail.length)*0.4).toFixed(2));
+      ctx.fillRect(t.x-8,t.y-8,16,16);
+    });
+
+    // Portals
+    portals.forEach(p=>{if(p.x>-40&&p.x<W+40)drawPortal(p.x,p.mode);});
+
+    // Orbs
+    orbs.forEach(o=>{if(o.x>-20&&o.x<W+20&&!o.used)drawOrb(o.x,o.y);});
+
+    // Obstacles
+    obstacles.forEach(o=>{
+      if(o.x>-60&&o.x<W+60){
+        if(o.type==='spike')drawSpike(o.x,o.y,o.w,o.h);
+        else if(o.type==='block')drawBlock(o.x,o.y,o.w,o.h);
+        else if(o.type==='ceiling')drawCeiling(o.x,o.y,o.w,o.h);
+      }
+    });
+
+    // Player
+    if(!dead||Math.floor(frame/5)%2===0)drawPlayer();
+
+    // HUD
+    ctx.fillStyle='rgba(0,0,0,0.3)';ctx.fillRect(0,0,W,36);
+    ctx.fillStyle='#eeeef7';ctx.font='bold 14px DM Sans';ctx.textAlign='left';
+    ctx.fillText('Score: '+Math.floor(score/100),10,22);
+    const modeName=mode===CUBE?'CUBE':mode===SHIP?'SHIP':'WAVE';
+    const modeCol=COLORS[mode].player;
+    ctx.fillStyle=modeCol;ctx.font='bold 11px DM Sans';ctx.textAlign='right';
+    ctx.fillText(modeName+' MODE',W-10,22);
+
+    if(!started){
+      ctx.fillStyle='rgba(0,0,0,0.45)';ctx.fillRect(0,0,W,H);
+      ctx.fillStyle='#ffd700';ctx.font='bold 28px Syne';ctx.textAlign='center';
+      ctx.fillText('GEOMETRY DASH',W/2,H/2-30);
+      ctx.fillStyle='rgba(255,255,255,0.7)';ctx.font='14px DM Sans';
+      ctx.fillText('Click, Space or ↑ to jump / hold to fly',W/2,H/2+6);
+      ctx.fillStyle='rgba(255,255,255,0.4)';ctx.font='11px DM Sans';
+      ctx.fillText('Look out for portals — they switch your mode!',W/2,H/2+28);
+    }
+
+    if(dead){
+      if(!_geodead){_geodead=true;submitScore('geodash',Math.floor(score/100));}
+      ctx.fillStyle='rgba(0,0,0,0.75)';ctx.fillRect(0,0,W,H);
+      ctx.fillStyle='#ff6b6b';ctx.font='bold 30px Syne';ctx.textAlign='center';
+      ctx.fillText('YOU DIED',W/2,H/2-30);
+      ctx.fillStyle='#9997b8';ctx.font='15px DM Sans';
+      ctx.fillText('Score: '+Math.floor(score/100),W/2,H/2+2);
+      ctx.fillStyle='rgba(255,255,255,0.5)';ctx.font='12px DM Sans';
+      ctx.fillText('Click or SPACE to restart',W/2,H/2+26);
+    }
+
+    myLoopId=requestAnimationFrame(loop);
+    gameLoop=myLoopId; // keep global in sync
+  }
+  myLoopId=requestAnimationFrame(loop);
+  gameLoop=myLoopId;
+}
+
 // ── DRAWING BOARD ──
 const DRAW_COLORS=['#ffffff','#ff6b6b','#ffeaa7','#55efc4','#a29bfe','#74b9ff','#fd79a8','#f97316','#000000','#1a1a2e'];
 let drawTool='pen',drawBrushSize=6,drawHistory=[],drawRedos=[],isDrawing=false,drawLastX=0,drawLastY=0,drawStartX=0,drawStartY=0,drawSnap=null;
@@ -3814,6 +4301,7 @@ function switchChannel(id){
   document.getElementById('chDelBtn').style.display=isAdm&&id!=='general'?'':'none';
   renderChannelList();
   loadChannelMessages(id);
+  listenTyping(id);
 }
 
 async function loadChannelMessages(channelId){
@@ -4002,14 +4490,16 @@ async function renderMsg(msg, key, channelId, scroll=true){
 
   // Delete button (admin sees all, others see own)
   const canDel=isAdmin()||(msg.author===me.username);
-  const delHtml=canDel?`<button class="mdel" onclick="deleteMsg('${key}','${channelId}')">✕</button>`:'';
+  const delHtml=canDel?`<button class="mdel" onclick="deleteMsg('${key}','${channelId}')">✕</button>`:""
+  const canEdit=msg.author===me.username&&msg.type!=='image'&&msg.type!=='video';
+  const editHtml=canEdit?`<button class="medit" onclick="startEditMsg('${key}','${channelId}')">✏️</button>`:'';
 
   if(isCont){
     let content='';
     if(msg.type==='image')content=`<img class="msg-img" src="${msg.dataUrl}" onclick="openLightbox(this.src)" alt="image">`;
     else if(msg.type==='video')content=`<video class="msg-vid" src="${msg.dataUrl}" controls></video>`;
     else content=`<div class="mt">${parseTxt(msg.text||'')}</div>`;
-    wrap.innerHTML=`<div style="width:32px;flex-shrink:0;"></div>${content}${delHtml}`;
+    wrap.innerHTML=`<div style="width:32px;flex-shrink:0;"></div>${content}${msg.edited?'<span class="msg-edited">(edited)</span>':''}${editHtml}${delHtml}`;
   } else {
     const av=document.createElement('div');av.className='mav';avInto(av,author.avatar,15);av.onclick=()=>openProf(msg.author);
     const cont=document.createElement('div');cont.className='mc';
@@ -4018,9 +4508,12 @@ async function renderMsg(msg, key, channelId, scroll=true){
     else if(msg.type==='video')content=`<video class="msg-vid" src="${msg.dataUrl}" controls></video>`;
     else content=`<div class="mt">${parseTxt(msg.text||'')}</div>`;
     const badgeTxt=author.badge?` <span style="font-size:9px;background:rgba(108,92,231,.2);color:var(--ac2);border-radius:6px;padding:1px 5px;font-weight:600;vertical-align:middle;">${esc(author.badge)}</span>`:'';
+    const editedTag=msg.edited?'<span class="msg-edited">(edited)</span>':'';
     cont.innerHTML=`<div class="mm"><span class="mau${msg.author===me.username?' me':''}${isAdm2?' adm':''}">${esc(author.displayName||author.username)}${isAdm2?' 👑':''}${badgeTxt}</span><span class="mts">${time}</span></div>${content}`;
     cont.querySelector('.mau').onclick=()=>openProf(msg.author);
     wrap.appendChild(av);wrap.appendChild(cont);
+    if(msg.edited)cont.querySelector('.mt')?.insertAdjacentHTML('afterend','<span class="msg-edited">(edited)</span>');
+    if(editHtml)wrap.insertAdjacentHTML('beforeend',editHtml);
     if(delHtml)wrap.insertAdjacentHTML('beforeend',delHtml);
   }
   // Reaction button (smiley face that appears on hover)
@@ -4208,7 +4701,7 @@ window.sendMsg=async()=>{
   // Check server mute
   try{const ms=await get(ref(db,`accounts/${me.username}/serverMuted`));if(ms.val()===true){toast('You are muted by an admin.');return;}}
   catch(e){}
-  inp.value='';autoR(inp);closePing();
+  inp.value='';autoR(inp);closePing();clearTyping();
   push(ref(db,`channelMessages/${activeChannel}`),{author:me.username,text:t,time:Date.now()});
 };
 
@@ -4224,6 +4717,7 @@ window.onMK=e=>{
 };
 window.onMI=e=>{
   autoR(e.target);
+  sendTyping();
   const v=e.target.value,cur=e.target.selectionStart;
   const m=v.slice(0,cur).match(/@(\w*)$/);
   m?showPing(m[1]):closePing();
@@ -4246,6 +4740,8 @@ function selPing(){const u=pingUs[pingIdx>=0?pingIdx:0];if(!u)return;const inp=d
 window.openDM=async function(username){
   activeDM=username;activeGroupId=null;
   const gsBtn2=document.getElementById('grpSettingsBtn');if(gsBtn2)gsBtn2.style.display='none';
+  markDMRead(username);
+  listenDMRead(username);
   let partner=onlineUs[username];
   if(!partner){try{const s=await get(ref(db,`accounts/${username}`));if(s.exists())partner=s.val();}catch(e){}}
   partner=partner||{username,displayName:username,avatar:{type:'emoji',val:'👤'}};
@@ -4684,6 +5180,9 @@ window.openProf=async function(username){
   document.getElementById('profName').innerHTML=nameDisplay+(isAdm2?' <span style="font-size:12px;background:rgba(255,234,167,.15);color:var(--yw);border-radius:4px;padding:1px 6px;">👑 ADMIN</span>':'');
   document.getElementById('profHandle').textContent='@'+u.username;
   document.getElementById('profBio').textContent=u.bio||'No bio yet.';
+  // Status badge
+  const statusEl=document.getElementById('profStatus');
+  if(statusEl){statusEl.textContent=u.customStatus||'';statusEl.style.display=u.customStatus?'':'none';}
   const meta=document.getElementById('profMeta');meta.innerHTML='';
   if(u.birthday){const bd=new Date(u.birthday);const r=document.createElement('div');r.className='pmmetarow';r.innerHTML=`🎂 Birthday: <span>${bd.toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'})}</span>`;meta.appendChild(r);}
   if(u.joinDate){const jd=new Date(u.joinDate);const r=document.createElement('div');r.className='pmmetarow';r.innerHTML=`📅 Joined: <span>${jd.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</span>`;meta.appendChild(r);}
@@ -4714,6 +5213,9 @@ window.openSet=async()=>{
   document.getElementById('sBio').value=me.bio||'';
   document.getElementById('sBday').value=me.birthday||'';
   document.getElementById('sPass').value='';
+  document.getElementById('sStatus').value=me.customStatus||'';
+  document.getElementById('sAvatarUrl').value='';
+  document.getElementById('sAvatarUrlPreview').style.display='none';
   const row=document.getElementById('sER');
   if(row)row.querySelectorAll('.eopt').forEach(el=>el.classList.toggle('sel',me.avatar&&me.avatar.type==='emoji'&&el.textContent===me.avatar.val));
   // Populate audio device dropdowns
@@ -4800,8 +5302,18 @@ window.saveSet=async()=>{
   const bio=document.getElementById('sBio').value.trim();
   const bd=document.getElementById('sBday').value;
   const np=document.getElementById('sPass').value;
+  const st=document.getElementById('sStatus').value.trim();
+  const avatarUrl=document.getElementById('sAvatarUrl').value.trim();
   if(np&&np.length<6){toast('Password must be 6+ characters.');return;}
   const upd={...me};if(dn)upd.displayName=dn;upd.bio=bio;upd.birthday=bd||null;if(np)upd.password=btoa(np);if(setAvP)upd.avatar=setAvP;
+  if(st!==undefined)upd.customStatus=st||null;
+  // URL avatar — if user pasted a URL and preview loaded, use it
+  if(avatarUrl){
+    const previewEl=document.getElementById('sAvatarUrlPreview');
+    if(previewEl&&previewEl.complete&&previewEl.naturalWidth>0){
+      upd.avatar={type:'url',val:avatarUrl};
+    }
+  }
   await set(ref(db,`accounts/${me.username}`),upd);me=upd;
   set(ref(db,`presence/${me.username}`),{username:me.username,displayName:me.displayName,avatar:me.avatar,online:true});
   renderSelfBar();renderOnlineList();closeSet();toast('Profile saved!');
@@ -5276,6 +5788,7 @@ function renderOnlineList(){
     const dot=document.createElement('div');dot.className='gd';av.appendChild(dot);
     const nm=document.createElement('div');nm.className='un'+(u.username===me.username?' me':'');
     nm.textContent=(u.displayName||u.username)+(u.username===me.username?' (you)':'');
+  if(u.customStatus){const st=document.createElement('div');st.style.cssText='font-size:10px;color:var(--tx3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';st.textContent=u.customStatus;div.appendChild(st);}
     div.appendChild(av);div.appendChild(nm);
     div.onclick=u.username!==me.username?()=>openDM(u.username):()=>openProf(u.username);
     list.appendChild(div);
@@ -6981,6 +7494,147 @@ function closeCamZoom(){
 }
 // Close zoom on Escape
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCamZoom();});
+
+// ── TYPING INDICATOR ──
+let _typingTimer=null;
+function sendTyping(){
+  if(!me||!activeChannel)return;
+  set(ref(db,`typing/${activeChannel}/${me.username}`),{displayName:me.displayName||me.username,t:Date.now()}).catch(()=>{});
+  clearTimeout(_typingTimer);
+  _typingTimer=setTimeout(()=>clearTyping(),3000);
+}
+function clearTyping(){
+  if(me&&activeChannel)remove(ref(db,`typing/${activeChannel}/${me.username}`)).catch(()=>{});
+}
+let _typingListener=null;
+function listenTyping(channelId){
+  if(_typingListener){off(ref(db,`typing/${_typingListener}`));_typingListener=null;}
+  _typingListener=channelId;
+  onValue(ref(db,`typing/${channelId}`),snap=>{
+    const bar=document.getElementById('typingBar');if(!bar)return;
+    const names=[];
+    const now=Date.now();
+    if(snap.exists())snap.forEach(u=>{const v=u.val();if(u.key!==me.username&&now-v.t<4000)names.push(v.displayName||u.key);});
+    if(!names.length){bar.innerHTML='';return;}
+    const txt=names.length===1?`${esc(names[0])} is typing`:names.length===2?`${esc(names[0])} and ${esc(names[1])} are typing`:`${names.length} people are typing`;
+    bar.innerHTML=`<div class="typing-dots"><span></span><span></span><span></span></div><span>${txt}...</span>`;
+  });
+}
+
+// ── MESSAGE EDITING ──
+let _editingKey=null,_editingChannel=null;
+window.startEditMsg=function(key,channelId){
+  const wrap=document.querySelector(`.mw[data-key="${key}"]`);if(!wrap)return;
+  const mt=wrap.querySelector('.mt');if(!mt)return;
+  _editingKey=key;_editingChannel=channelId;
+  const orig=mt.textContent;
+  const inp=document.createElement('textarea');
+  inp.value=orig;inp.style.cssText='width:100%;background:var(--bg);border:1px solid var(--ac);border-radius:8px;padding:6px 9px;color:var(--tx);font-size:13px;font-family:"DM Sans",sans-serif;resize:none;outline:none;';
+  inp.rows=Math.max(1,orig.split('\n').length);
+  const btns=document.createElement('div');
+  btns.style.cssText='display:flex;gap:6px;margin-top:4px;';
+  btns.innerHTML=`<button onclick="confirmEditMsg('${key}','${channelId}')" style="background:var(--ac);border:none;color:#fff;border-radius:6px;padding:3px 10px;font-size:11px;cursor:pointer;">Save</button><button onclick="cancelEditMsg('${key}')" style="background:var(--s2);border:1px solid var(--br2);color:var(--tx2);border-radius:6px;padding:3px 10px;font-size:11px;cursor:pointer;">Cancel</button>`;
+  mt.replaceWith(inp);
+  wrap.appendChild(btns);
+  inp.focus();
+  inp._btns=btns;
+};
+window.confirmEditMsg=async function(key,channelId){
+  const wrap=document.querySelector(`.mw[data-key="${key}"]`);if(!wrap)return;
+  const inp=wrap.querySelector('textarea');if(!inp)return;
+  const newText=inp.value.trim();if(!newText)return;
+  await update(ref(db,`channelMessages/${channelId}/${key}`),{text:newText,edited:true});
+  cancelEditMsg(key);
+};
+window.cancelEditMsg=function(key){
+  const wrap=document.querySelector(`.mw[data-key="${key}"]`);if(!wrap)return;
+  const inp=wrap.querySelector('textarea');
+  if(inp){
+    const mt=document.createElement('div');mt.className='mt';mt.innerHTML=parseTxt(inp.value||'');
+    inp._btns?.remove();
+    inp.replaceWith(mt);
+  }
+};
+// Listen for edits live
+function listenMsgEdits(channelId){
+  onValue(ref(db,`channelMessages/${channelId}`),snap=>{
+    if(!snap.exists())return;
+    snap.forEach(m=>{
+      const v=m.val();
+      if(!v.edited)return;
+      const wrap=document.querySelector(`.mw[data-key="${m.key}"]`);
+      if(!wrap)return;
+      const mt=wrap.querySelector('.mt');
+      if(mt)mt.innerHTML=parseTxt(v.text||'');
+      if(!wrap.querySelector('.msg-edited')){
+        const tag=document.createElement('span');tag.className='msg-edited';tag.textContent='(edited)';
+        mt?.after(tag);
+      }
+    });
+  },{onlyOnce:false});
+}
+
+// ── MESSAGE SEARCH (channel) ──
+window.toggleMsgSearch=function(){
+  const bar=document.getElementById('msgSearchBar');
+  const showing=bar.style.display!=='none';
+  bar.style.display=showing?'none':'flex';
+  if(!showing)document.getElementById('msgSearchInput').focus();
+  else{document.getElementById('msgSearchInput').value='';searchChannelMsgs('');}
+};
+window.searchChannelMsgs=function(q){
+  q=q.toLowerCase().trim();
+  document.querySelectorAll('#msgs .mw').forEach(wrap=>{
+    const txt=wrap.querySelector('.mt')?.textContent||'';
+    wrap.style.display=(!q||txt.toLowerCase().includes(q))?'':'none';
+  });
+};
+
+// ── DM READ RECEIPTS ──
+function markDMRead(username){
+  if(!me)return;
+  set(ref(db,`dmRead/${me.username}/${username}`),Date.now()).catch(()=>{});
+}
+function listenDMRead(username){
+  onValue(ref(db,`dmRead/${username}/${me.username}`),snap=>{
+    // Show "Seen" on last sent message
+    const msgs=document.getElementById('dmMsgs');if(!msgs)return;
+    const sent=[...msgs.querySelectorAll('.dmb-wrap.s')];
+    sent.forEach(w=>w.querySelector('.dm-read')?.remove());
+    if(snap.exists()&&sent.length){
+      const last=sent[sent.length-1];
+      const seen=document.createElement('div');seen.className='dm-read';seen.textContent='✓ Seen';
+      last.appendChild(seen);
+    }
+  });
+}
+
+// ── ACTIVITY STATUS ──
+// Status shown in profile and online list
+function getUserStatus(username){
+  return onlineUs[username]?.customStatus||'';
+}
+
+// ── PROFILE URL AVATAR ──
+window.previewAvatarUrl=function(url){
+  const preview=document.getElementById('sAvatarUrlPreview');
+  if(!preview)return;
+  if(!url){preview.style.display='none';return;}
+  preview.src=url;
+  preview.style.display='block';
+  preview.onerror=()=>{preview.style.display='none';};
+};
+
+// ── LIGHT / DARK MODE ──
+function applyLightMode(on){
+  document.body.classList.toggle('light',on);
+  localStorage.setItem('nx_lightmode',on?'1':'0');
+  const btn=document.getElementById('lightModeBtn');
+  if(btn)btn.textContent=on?'Dark 🌙':'Light ☀️';
+}
+window.toggleLightMode=()=>applyLightMode(!document.body.classList.contains('light'));
+// Load saved mode on boot
+try{if(localStorage.getItem('nx_lightmode')==='1')applyLightMode(true);}catch(e){}
 
 window.autoR=el=>{el.style.height='auto';el.style.height=Math.min(el.scrollHeight,120)+'px';};
 window.toast=msg=>{const t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2800);};
